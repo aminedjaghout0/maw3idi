@@ -1,0 +1,23 @@
+# --- Java / Maven ---
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- IDE / editors ---
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# --- Spring Boot ---
+*.log
+application-local.yml
+application-local.properties
+
+# --- OS files ---
+.DS_Store
+Thumbs.db

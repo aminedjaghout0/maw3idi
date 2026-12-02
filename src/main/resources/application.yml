@@ -1,0 +1,32 @@
+# Default profile: H2 in-memory database, so the project runs and is
+# testable on any machine with zero setup (`mvn spring-boot:run`).
+# Production (MySQL) lives in application-prod.yml, activated with
+# `--spring.profiles.active=prod` and environment variables.
+spring:
+  application:
+    name: maw3idi
+  datasource:
+    url: jdbc:h2:mem:maw3idi;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+
+server:
+  port: 8080
+
+app:
+  # JWT settings. The default values exist only so the app starts in
+  # development; in production they MUST be overridden by environment
+  # variables (see docker-compose.yml).
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-key-maw3idi-change-me-0123456789abcdef}
+    expiration-ms: 86400000 # 24 hours
+  booking:
+    slot-step-minutes: 15 # availability grid granularity
