@@ -35,8 +35,8 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console/**").permitAll()
                         // static web UI (booking page + owner dashboard)
                         .requestMatchers("/", "/index.html", "/booking.html",
-                                         "/dashboard.html", "/css/**", "/js/**",
-                                         "/favicon.ico", "/error").permitAll()
+                                         "/dashboard.html", "/config.js", "/css/**",
+                                         "/js/**", "/favicon.ico", "/error").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(eh -> eh.authenticationEntryPoint(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

@@ -71,13 +71,15 @@
   <p class="footer">Powered by <a href="/">Maw3idi</a> — online booking for local businesses.</p>
 </main>
 
+<script src="/config.js"></script>
 <script>
 const slug = new URLSearchParams(location.search).get("slug");
 const $ = (id) => document.getElementById(id);
+const API = window.MAW3IDI_API || ""; // set when UI and API are deployed apart
 let services = [], selectedService = null, selectedSlot = null;
 
 async function api(url, opts = {}) {
-  const res = await fetch(url, opts);
+  const res = await fetch(API + url, opts);
   const body = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, body };
 }

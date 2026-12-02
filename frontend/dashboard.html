@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Owner dashboard — Maw3idi</title>
+<link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container row spread">
+    <div>
+      <span class="brand">📅 Maw3idi</span>
+      <h1 id="bizTitle" style="font-size:22px">Owner dashboard</h1>
+      <p id="bizSub"></p>
+    </div>
+    <div class="row">
+      <a class="btn btn-sm" id="publicLink" style="display:none;color:#fff" target="_blank">Public page ↗</a>
+      <button class="btn btn-sm btn-outline" id="logoutBtn" style="display:none;color:#fff;border-color:#fff">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ======== LOGIN (shown when no valid token) ======== -->
+  <div class="card" id="loginCard" style="max-width:440px;margin:40px auto">
+    <h2>Log in to your business</h2>
+    <div>
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="you@business.dz"/>
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"/>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn" onclick="login()" style="width:100%">Log in</button>
+    </div>
+    <div id="loginMsg"></div>
+    <p class="muted" style="margin-top:14px">
+      Demo account: <b>demo@maw3idi.dz</b> / <b>demo1234</b>
+    </p>
+  </div>
+
+  <!-- ======== APP (shown after login) ======== -->
+  <div id="app" style="display:none">
+
+    <div class="grid grid-3" id="stats" style="margin-top:18px"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-pane="pane-appts">Appointments</button>
+      <button class="tab" data-pane="pane-services">Services</button>
+      <button class="tab" data-pane="pane-hours">Opening hours</button>
+      <button class="tab" data-pane="pane-profile">Profile</button>
+    </div>
+
+    <!-- Appointments -->
+    <div class="card pane active" id="pane-appts">
+      <div class="row spread">
+        <h2>Appointment inbox</h2>
+        <div class="row">
+          <select id="apptFilter" style="width:auto">
+            <option value="">All statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+          <input type="date" id="apptDate" style="width:auto"/>
+          <button class="btn btn-sm btn-outline" onclick="loadAppointments()">Refresh</button>
+        </div>
+      </div>
+      <div class="list-plain" id="apptList"></div>
+    </div>
+
+    <!-- Services -->
+    <div class="card pane" id="pane-services">
+      <h2>Services</h2>
+      <div class="list-plain" id="svcList"></div>
+      <h2 style="margin-top:22px">Add / update a service</h2>
+      <input type="hidden" id="svcEditId"/>
+      <div class="grid grid-2">
+        <div>
+          <label for="svcName">Name *</label>
+          <input id="svcName" placeholder="e.g. Haircut"/>
+        </div>
+        <div>
+          <label for="svcDesc">Description</label>
+          <input id="svcDesc" placeholder="Optional"/>
+        </div>
+        <div>
+          <label for="svcDur">Duration (minutes, 15–480) *</label>
+          <input id="svcDur" type="number" min="15" max="480" value="30"/>
+        </div>
+        <div>
+          <label for="svcPrice">Price (DA)</label>
+          <input id="svcPrice" type="number" min="0" step="50" value="500"/>
+        </div>
+      </div>
+      <div style="margin-top:14px" class="row">
+        <button class="btn" onclick="saveService()" id="svcSaveBtn">Add service</button>
+        <button class="btn btn-danger" style="display:none" onclick="cancelEdit()" id="svcCancelBtn">Cancel edit</button>
+      </div>
+      <div id="svcMsg"></div>
+    </div>
+
+    <!-- Hours -->
+    <div class="card pane" id="pane-hours">
+      <h2>Opening hours</h2>
+      <p class="muted">Leave "closed" checked for days off.</p>
+      <div id="hoursRows" class="list-plain"></div>
+      <button class="btn" style="margin-top:14px" onclick="saveHours()">Save opening hours</button>
+      <div id="hoursMsg"></div>
+    </div>
+
+    <!-- Profile -->
+    <div class="card pane" id="pane-profile">
+      <h2>My business profile</h2>
+      <div class="grid grid-2">
+        <div>
+          <label for="pName">Business name *</label>
+          <input id="pName"/>
+        </div>
+        <div>
+          <label for="pSlug">Public URL slug (read-only)</label>
+          <input id="pSlug" disabled/>
+        </div>
+        <div>
+          <label for="pPhone">Phone</label>
+          <input id="pPhone"/>
+        </div>
+        <div>
+          <label for="pAddress">Address</label>
+          <input id="pAddress"/>
+        </div>
+      </div>
+      <label for="pDesc">Description shown on the public page</label>
+      <textarea id="pDesc" rows="3"></textarea>
+      <button class="btn" style="margin-top:12px" onclick="saveProfile()">Save profile</button>
+      <div id="profileMsg"></div>
+    </div>
+
+    <p class="footer">Powered by <a href="/">Maw3idi</a></p>
+  </div>
+</main>
+
+<script src="/config.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const TOKEN_KEY = "maw3idi_token";
+const API = window.MAW3IDI_API || ""; // set when UI and API are deployed apart
+let token = localStorage.getItem(TOKEN_KEY);
+let editingHours = [];
+
+async function api(url, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (token) headers["Authorization"] = "Bearer " + token;
+  if (opts.json !== undefined) {
+    headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(opts.json);
+  }
+  const res = await fetch(API + url, Object.assign({}, opts, { headers }));
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, body };
+}
+
+/* ---------- auth ---------- */
+async function login() {
+  const { ok, status, body } = await api("/api/auth/login", {
+    method: "POST", json: { email: $("email").value.trim(), password: $("password").value },
+  });
+  if (!ok) {
+    const msg = status === 401 ? "Wrong email or password." : (body.detail || "Login failed.");
+    $("loginMsg").innerHTML = `<div class="banner banner-err">${msg}</div>`;
+    return;
+  }
+  token = body.token;
+  localStorage.setItem(TOKEN_KEY, token);
+  enterApp();
+}
+
+function logout() {
+  localStorage.removeItem(TOKEN_KEY);
+  token = null;
+  $("app").style.display = "none";
+  $("loginCard").style.display = "block";
+}
+
+/* ---------- app bootstrap ---------- */
+async function enterApp() {
+  const { ok, body } = await api("/api/me");
+  if (!ok) { token = null; localStorage.removeItem(TOKEN_KEY); return; }
+  $("loginCard").style.display = "none";
+  $("app").style.display = "block";
+  $("logoutBtn").style.display = "inline-flex";
+  $("bizTitle").textContent = body.name;
+  $("bizSub").textContent = `Logged in as ${body.ownerFullName} · public URL: /booking.html?slug=${body.slug}`;
+  $("publicLink").style.display = "inline-flex";
+  $("publicLink").href = `/booking.html?slug=${body.slug}`;
+  loadStats(); loadServices(); loadHours(); loadAppointments(); fillProfile(body);
+}
+
+function fillProfile(p) {
+  $("pName").value = p.name; $("pSlug").value = p.slug;
+  $("pPhone").value = p.phone || ""; $("pAddress").value = p.address || "";
+  $("pDesc").value = p.description || "";
+}
+
+async function saveProfile() {
+  const { ok, body } = await api("/api/me", { method: "PUT", json: {
+    name: $("pName").value.trim(), description: $("pDesc").value.trim(),
+    phone: $("pPhone").value.trim(), address: $("pAddress").value.trim(),
+  }});
+  $("profileMsg").innerHTML = ok
+    ? '<div class="banner banner-ok">Profile saved.</div>'
+    : `<div class="banner banner-err">${body.detail || "Could not save."}</div>`;
+  if (ok) { $("bizTitle").textContent = body.name; loadStats(); }
+}
+
+/* ---------- stats ---------- */
+async function loadStats() {
+  const { ok, body } = await api("/api/dashboard/summary");
+  if (!ok) return;
+  $("stats").innerHTML = [
+    [body.todayAppointments, "Today"], [body.pendingConfirmations, "Pending"],
+    [body.next7DaysAppointments, "Next 7 days"], [body.activeServices, "Active services"],
+  ].map(([n, l]) => `<div class="card stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+}
+
+/* ---------- appointments ---------- */
+async function loadAppointments() {
+  const params = new URLSearchParams();
+  if ($("apptFilter").value) params.set("status", $("apptFilter").value);
+  if ($("apptDate").value) params.set("date", $("apptDate").value);
+  const { ok, body } = await api("/api/appointments?" + params.toString());
+  const list = $("apptList");
+  if (!ok) { list.innerHTML = '<div class="empty">Could not load appointments.</div>'; return; }
+  if (!body.length) { list.innerHTML = '<div class="empty">No appointments here yet. Share your public page!</div>'; return; }
+  list.innerHTML = "";
+  body.forEach((a) => {
+    const div = document.createElement("div");
+    div.className = "appt";
+    const active = a.status !== "CANCELLED";
+    div.innerHTML = `
+      <div class="row spread">
+        <div>
+          <div class="when">📅 ${a.date} · ${a.startTime.slice(0,5)}–${a.endTime.slice(0,5)}</div>
+          <div>${esc(a.clientName)} · ${esc(a.clientPhone)} ${a.serviceName ? "· " + esc(a.serviceName) : ""}</div>
+          ${a.notes ? `<div class="muted">“${esc(a.notes)}”</div>` : ""}
+        </div>
+        <div class="row">
+          <span class="tag tag-${a.status}">${a.status}</span>
+          ${a.status === "PENDING" ? `<button class="btn btn-sm" onclick="setStatus(${a.id},'CONFIRMED')">Confirm</button>` : ""}
+          ${active ? `<button class="btn btn-sm btn-danger" onclick="setStatus(${a.id},'CANCELLED')">Cancel</button>` : ""}
+        </div>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+async function setStatus(id, status) {
+  await api(`/api/appointments/${id}/status`, { method: "PATCH", json: { status } });
+  loadAppointments(); loadStats();
+}
+
+/* ---------- services ---------- */
+async function loadServices() {
+  const { ok, body } = await api("/api/services");
+  const list = $("svcList");
+  if (!ok) { list.innerHTML = '<div class="empty">Could not load services.</div>'; return; }
+  if (!body.length) { list.innerHTML = '<div class="empty">No services yet — add your first one below.</div>'; return; }
+  list.innerHTML = "";
+  body.forEach((s) => {
+    const div = document.createElement("div");
+    div.className = "appt";
+    div.innerHTML = `
+      <div class="row spread">
+        <div>
+          <div class="when">${esc(s.name)} ${s.active ? "" : '<span class="tag tag-CANCELLED">inactive</span>'}</div>
+          <div class="muted">⏱ ${s.durationMinutes} min · ${s.price != null ? s.price + " DA" : "free"} ${s.description ? "· " + esc(s.description) : ""}</div>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm btn-outline" onclick="startEdit(${s.id})">Edit</button>
+          ${s.active ? `<button class="btn btn-sm btn-danger" onclick="deactivate(${s.id})">Deactivate</button>` : ""}
+        </div>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+function startEdit(id) {
+  // read the values back from the loaded list
+  api("/api/services").then(({ body }) => {
+    const s = body.find((x) => x.id === id);
+    if (!s) return;
+    $("svcEditId").value = s.id; $("svcName").value = s.name;
+    $("svcDesc").value = s.description || ""; $("svcDur").value = s.durationMinutes;
+    $("svcPrice").value = s.price ?? 0;
+    $("svcSaveBtn").textContent = "Save changes";
+    $("svcCancelBtn").style.display = "inline-flex";
+  });
+}
+
+function cancelEdit() {
+  $("svcEditId").value = ""; $("svcName").value = ""; $("svcDesc").value = "";
+  $("svcDur").value = 30; $("svcPrice").value = 500;
+  $("svcSaveBtn").textContent = "Add service";
+  $("svcCancelBtn").style.display = "none";
+}
+
+async function saveService() {
+  const payload = {
+    name: $("svcName").value.trim(), description: $("svcDesc").value.trim() || null,
+    durationMinutes: parseInt($("svcDur").value, 10),
+    price: parseFloat($("svcPrice").value) || null, active: true,
+  };
+  const editId = $("svcEditId").value;
+  const { ok, status, body } = editId
+    ? await api(`/api/services/${editId}`, { method: "PUT", json: payload })
+    : await api("/api/services", { method: "POST", json: payload });
+  $("svcMsg").innerHTML = ok
+    ? '<div class="banner banner-ok">Service saved.</div>'
+    : `<div class="banner banner-err">${(body.detail || status)}</div>`;
+  if (ok) { cancelEdit(); loadServices(); loadStats(); }
+}
+
+async function deactivate(id) {
+  await api(`/api/services/${id}`, { method: "DELETE" });
+  loadServices(); loadStats();
+}
+
+/* ---------- hours ---------- */
+const DAYS = ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"];
+async function loadHours() {
+  const { ok, body } = await api("/api/business-hours");
+  if (!ok) return;
+  editingHours = body;
+  const box = $("hoursRows");
+  box.innerHTML = "";
+  body.forEach((h, i) => {
+    const row = document.createElement("div");
+    row.className = "appt";
+    row.innerHTML = `
+      <div class="row">
+        <b style="width:110px">${h.dayOfWeek.charAt(0) + h.dayOfWeek.slice(1).toLowerCase()}</b>
+        <label class="check" style="margin:0"><input type="checkbox" id="closed_${i}" ${h.openTime ? "" : "checked"} onchange="hoursRowChanged(${i})"> closed</label>
+        <div style="width:140px"><input type="time" id="open_${i}" value="${h.openTime || "09:00"}"></div>
+        <span class="muted">→</span>
+        <div style="width:140px"><input type="time" id="close_${i}" value="${h.closeTime || "17:00"}"></div>
+      </div>`;
+    box.appendChild(row);
+  });
+}
+
+function hoursRowChanged(i) {
+  // nothing to compute; values are read on save
+}
+
+async function saveHours() {
+  const payload = editingHours.map((h, i) => {
+    const closed = $("closed_" + i).checked;
+    return {
+      dayOfWeek: h.dayOfWeek,
+      openTime: closed ? null : $("open_" + i).value || null,
+      closeTime: closed ? null : $("close_" + i).value || null,
+    };
+  });
+  const { ok, body } = await api("/api/business-hours", { method: "PUT", json: payload });
+  $("hoursMsg").innerHTML = ok
+    ? '<div class="banner banner-ok">Opening hours saved.</div>'
+    : `<div class="banner banner-err">${body.detail || "Could not save."}</div>`;
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach((t) => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+    document.querySelectorAll(".pane").forEach((x) => x.classList.remove("active"));
+    t.classList.add("active");
+    $(t.dataset.pane).classList.add("active");
+  };
+});
+
+$("apptFilter").onchange = loadAppointments;
+$("apptDate").onchange = loadAppointments;
+$("logoutBtn").onclick = logout;
+
+/* boot: try the stored token */
+if (token) { enterApp(); }
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+</script>
+</body>
+</html>

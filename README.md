@@ -66,6 +66,20 @@ export MYSQL_PASSWORD=... MYSQL_ROOT_PASSWORD=... JWT_SECRET=...
 docker compose up --build
 ```
 
+## Deploy (free tier: API on Render, UI on Vercel)
+
+Vercel cannot run Java, so the app deploys split — the standard
+SaaS architecture:
+
+| Part | Where | What |
+|------|-------|------|
+| **API** (Spring Boot + MySQL) | [Render](https://render.com) — free web service | Deploy from GitHub with the included `Dockerfile`; add a Render PostgreSQL/MySQL or use the compose stack. Set env: `SPRING_PROFILES_ACTIVE=prod`, `MYSQL_URL`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-url>` |
+| **Web UI** (booking page + dashboard) | [Vercel](https://vercel.com) — free static site | Import the repo, set **Root Directory** = `frontend`; then paste the Render API URL into `frontend/config.js` |
+
+The UI reads its API base from `config.js` (`window.MAW3IDI_API`),
+so both surfaces stay deployable independently, and the CORS config
+(`app.cors.allowed-origins`) keeps the browser side secure.
+
 ## Design decisions worth reading
 
 - **Availability is pure logic** (`AvailabilityCalculator`): a fixed
