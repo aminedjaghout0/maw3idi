@@ -32,7 +32,9 @@ public class UserAccount {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    /** No cascade on purpose: the business has its own lifecycle
+     *  (deleting an owner must not delete the tenant's data). */
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "business_id", nullable = false, unique = true)
     private Business business;
 

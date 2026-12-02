@@ -33,6 +33,10 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html",
                                          "/v3/api-docs/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
+                        // static web UI (booking page + owner dashboard)
+                        .requestMatchers("/", "/index.html", "/booking.html",
+                                         "/dashboard.html", "/css/**", "/js/**",
+                                         "/favicon.ico", "/error").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(eh -> eh.authenticationEntryPoint(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

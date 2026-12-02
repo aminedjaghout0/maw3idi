@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Book an appointment — Maw3idi</title>
+<link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container">
+    <span class="brand">📅 Maw3idi</span>
+    <h1 id="bizName">Loading…</h1>
+    <p id="bizMeta"></p>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="banner banner-err" id="pageError" style="display:none"></div>
+
+  <!-- 1. choose a service -->
+  <div class="card">
+    <h2>1 · Choose a service</h2>
+    <div class="grid grid-3" id="services">Loading services…</div>
+  </div>
+
+  <!-- 2. pick a date & time -->
+  <div class="card" id="step2" style="display:none">
+    <h2>2 · Pick a date &amp; time</h2>
+    <div class="field-inline" style="max-width:420px">
+      <div>
+        <label for="dateInput">Date</label>
+        <input type="date" id="dateInput"/>
+      </div>
+    </div>
+    <div style="margin-top:12px" id="slotsBox">
+      <div class="empty">Choose a service and a date to see free times.</div>
+    </div>
+  </div>
+
+  <!-- 3. your details -->
+  <div class="card" id="step3" style="display:none">
+    <h2>3 · Your details</h2>
+    <div class="grid grid-2">
+      <div>
+        <label for="cName">Full name *</label>
+        <input id="cName" placeholder="e.g. Amine D." maxlength="120"/>
+      </div>
+      <div>
+        <label for="cPhone">Phone *</label>
+        <input id="cPhone" placeholder="e.g. 0550 12 34 56" maxlength="40"/>
+      </div>
+      <div>
+        <label for="cEmail">Email (optional)</label>
+        <input id="cEmail" type="email" placeholder="you@example.com"/>
+      </div>
+      <div>
+        <label for="cNotes">Notes (optional)</label>
+        <input id="cNotes" placeholder="Anything the business should know"/>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn" id="bookBtn">Confirm booking</button>
+      <span class="muted" id="selectedSummary" style="margin-left:10px"></span>
+    </div>
+    <div id="bookResult"></div>
+  </div>
+
+  <p class="footer">Powered by <a href="/">Maw3idi</a> — online booking for local businesses.</p>
+</main>
+
+<script>
+const slug = new URLSearchParams(location.search).get("slug");
+const $ = (id) => document.getElementById(id);
+let services = [], selectedService = null, selectedSlot = null;
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const body = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, body };
+}
+
+async function loadPage() {
+  const { ok, body } = await api(`/api/public/${slug}`);
+  if (!ok) {
+    $("bizName").textContent = "Business not found";
+    const err = $("pageError");
+    err.style.display = "block";
+    err.textContent = `No business found at "/${slug}". Check the link you received.`;
+    return;
+  }
+  document.title = `${body.name} — Maw3idi`;
+  $("bizName").textContent = body.name;
+  $("bizMeta").textContent =
+    [body.description, body.phone, body.address].filter(Boolean).join("  ·  ");
+  services = body.services || [];
+  const box = $("services");
+  box.innerHTML = "";
+  if (!services.length) {
+    box.innerHTML = '<div class="empty">This business has no bookable services yet.</div>';
+    return;
+  }
+  services.forEach((s) => {
+    const div = document.createElement("div");
+    div.className = "svc";
+    div.innerHTML = `<div class="name">${esc(s.name)}</div>
+      <div class="meta">${esc(s.description || "")}</div>
+      <div class="row spread" style="margin-top:6px">
+        <span class="meta">⏱ ${s.durationMinutes} min</span>
+        ${s.price != null ? `<span class="price">${s.price} DA</span>` : ""}
+      </div>`;
+    div.onclick = () => {
+      document.querySelectorAll(".svc").forEach((e) => e.classList.remove("selected"));
+      div.classList.add("selected");
+      selectedService = s;
+      selectedSlot = null;
+      $("step2").style.display = "block";
+      $("step3").style.display = "block";
+      updateSummary();
+      if ($("dateInput").value) loadSlots();
+    };
+    box.appendChild(div);
+  });
+}
+
+async function loadSlots() {
+  const date = $("dateInput").value;
+  if (!selectedService || !date) return;
+  $("slotsBox").innerHTML = '<div class="empty">Loading free times…</div>';
+  selectedSlot = null;
+  updateSummary();
+  const { ok, body } = await api(
+    `/api/public/${slug}/availability?serviceId=${selectedService.id}&date=${date}`);
+  if (!ok) { $("slotsBox").innerHTML = '<div class="empty">Could not load availability.</div>'; return; }
+  const slots = body.slots || [];
+  if (!slots.length) {
+    $("slotsBox").innerHTML = '<div class="empty">No free times on this date (closed or fully booked). Try another day.</div>';
+    return;
+  }
+  const grid = document.createElement("div");
+  grid.className = "slots";
+  slots.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "slot";
+    b.textContent = t.slice(0, 5);
+    b.onclick = () => {
+      document.querySelectorAll(".slot").forEach((e) => e.classList.remove("selected"));
+      b.classList.add("selected");
+      selectedSlot = t;
+      updateSummary();
+    };
+    grid.appendChild(b);
+  });
+  $("slotsBox").innerHTML = "";
+  $("slotsBox").appendChild(grid);
+}
+
+function updateSummary() {
+  const bits = [];
+  if (selectedService) bits.push(selectedService.name);
+  if ($("dateInput").value) bits.push($("dateInput").value);
+  if (selectedSlot) bits.push(selectedSlot.slice(0, 5));
+  $("selectedSummary").textContent = bits.length ? "→ " + bits.join(" · ") : "";
+}
+
+async function book() {
+  const out = $("bookResult");
+  if (!selectedSlot) { out.innerHTML = '<div class="banner banner-err">Pick a time slot first.</div>'; return; }
+  const name = $("cName").value.trim(), phone = $("cPhone").value.trim();
+  if (!name || !phone) { out.innerHTML = '<div class="banner banner-err">Name and phone are required.</div>'; return; }
+
+  $("bookBtn").disabled = true;
+  const { ok, status, body } = await api(`/api/public/${slug}/appointments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      serviceId: selectedService.id,
+      date: $("dateInput").value,
+      startTime: selectedSlot,
+      clientName: name, clientPhone: phone,
+      clientEmail: $("cEmail").value.trim() || null,
+      notes: $("cNotes").value.trim() || null,
+    }),
+  });
+  $("bookBtn").disabled = false;
+
+  if (ok) {
+    out.innerHTML = `<div class="banner banner-ok">
+      ✅ Booked! <b>${esc(body.serviceName)}</b> on <b>${body.date}</b>
+      from <b>${body.startTime.slice(0,5)}</b> to <b>${body.endTime.slice(0,5)}</b>.
+      Status: ${body.status}. The business will confirm shortly.</div>`;
+    loadSlots(); // refresh remaining slots
+  } else if (status === 409) {
+    out.innerHTML = '<div class="banner banner-err">Sorry, that time was just taken. Pick another slot.</div>';
+    loadSlots();
+  } else {
+    const detail = (body && body.detail) || "Please check your input and try again.";
+    out.innerHTML = `<div class="banner banner-err">${esc(detail)}</div>`;
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+$("dateInput").min = new Date().toISOString().slice(0, 10);
+$("dateInput").onchange = loadSlots;
+$("bookBtn").onclick = book;
+loadPage();
+</script>
+</body>
+</html>
