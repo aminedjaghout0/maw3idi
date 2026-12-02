@@ -70,6 +70,7 @@ public class AuthService {
                 business.getSlug(), business.getName());
     }
 
+    @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
         UserAccount user = userRepository.findByEmail(request.email().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password."));

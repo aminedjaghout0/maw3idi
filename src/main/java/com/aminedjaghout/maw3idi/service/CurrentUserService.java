@@ -7,6 +7,7 @@ import com.aminedjaghout.maw3idi.repository.UserAccountRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Resolves the authenticated owner (email from the JWT) and their
@@ -24,6 +25,7 @@ public class CurrentUserService {
     }
 
     /** @return the authenticated user's account. */
+    @Transactional(readOnly = true)
     public UserAccount requireUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
@@ -33,6 +35,7 @@ public class CurrentUserService {
                 .orElseThrow(() -> new ResourceNotFoundException("Account no longer exists."));
     }
 
+    @Transactional(readOnly = true)
     public Business requireBusiness() {
         return requireUser().getBusiness();
     }
