@@ -66,6 +66,13 @@ export MYSQL_PASSWORD=... MYSQL_ROOT_PASSWORD=... JWT_SECRET=...
 docker compose up --build
 ```
 
+## 🔴 LIVE deployment
+
+- **Web UI:** https://maw3idi-kappa.vercel.app (Vercel, static)
+- **API:** https://maw3idi-mxaz.onrender.com (Render, Docker, free tier — sleeps after ~15 min idle)
+- **Interactive docs:** https://maw3idi-mxaz.onrender.com/swagger-ui.html
+- Demo business: `Salon Nour` · demo owner: `demo@maw3idi.dz` / `demo1234`
+
 ## Deploy (free tier: API on Render, UI on Vercel)
 
 Vercel cannot run Java, so the app deploys split — the standard
