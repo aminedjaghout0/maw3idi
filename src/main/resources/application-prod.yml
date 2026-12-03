@@ -1,19 +1,10 @@
-# Production profile: PostgreSQL (Render Postgres), activated with
-# --spring.profiles.active=prod and environment variables.
-#
-# On Render set:
-#   DATABASE_URL=jdbc:postgresql://<host>:5432/<db>
-#   DATABASE_USERNAME=<user>
-#   DATABASE_PASSWORD=<password>
+# Production database settings. With the default application.yml these
+# values are optional: if DATABASE_URL / DATABASE_USERNAME /
+# DATABASE_PASSWORD are set in the environment (Render, docker-compose,
+# ...), the app connects to that PostgreSQL database directly and keeps
+# `ddl-auto: update` so data survives redeploys. Keep this file so the
+# intent is documented and overrides stay possible.
 spring:
-  datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/maw3idi}
-    driver-class-name: org.postgresql.Driver
-    username: ${DATABASE_USERNAME:postgres}
-    password: ${DATABASE_PASSWORD:postgres}
   jpa:
     hibernate:
-      ddl-auto: update
-  h2:
-    console:
-      enabled: false
+      ddl-auto: ${JPA_DDL_AUTO:update}

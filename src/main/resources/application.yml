@@ -1,22 +1,25 @@
-# Default profile: H2 in-memory database, so the project runs and is
-# testable on any machine with zero setup (`mvn spring-boot:run`).
-# Production (MySQL) lives in application-prod.yml, activated with
-# `--spring.profiles.active=prod` and environment variables.
 spring:
   application:
     name: maw3idi
+  # Data source is fully environment-driven:
+  #  - Nothing set          -> H2 in-memory (dev/test, zero setup)
+  #  - DATABASE_URL set     -> that database (PostgreSQL in production);
+  #    Spring Boot detects the driver from the JDBC URL, so no profile
+  #    flag is required on the hosting platform.
   datasource:
-    url: jdbc:h2:mem:maw3idi;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+    url: ${DATABASE_URL:jdbc:h2:mem:maw3idi;DB_CLOSE_DELAY=-1}
+    # Driver is detected automatically from the JDBC URL.
+    username: ${DATABASE_USERNAME:sa}
+    password: ${DATABASE_PASSWORD:}
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      # H2 dev: recreate schema on restart. With an external database
+      # (DATABASE_URL set) update keeps existing data across deploys.
+      ddl-auto: ${JPA_DDL_AUTO:create-drop}
     open-in-view: false
   h2:
     console:
-      enabled: true
+      enabled: ${H2_CONSOLE_ENABLED:true}
 
 server:
   port: 8080
