@@ -12,7 +12,7 @@ of real businesses.
 - **Live API docs:** Swagger UI at `/swagger-ui.html` when running
 - **Backend:** Java 21 · Spring Boot 3.4 (Web, Data JPA, Security, Validation)
 - **Auth:** JWT (stateless, 24 h tokens, BCrypt-hashed passwords)
-- **Data:** MySQL in production · H2 in-memory in dev (zero setup)
+- **Data:** PostgreSQL in production · H2 in-memory in dev (zero setup)
 - **Docs & tests:** OpenAPI (springdoc) · JUnit 5 — unit + full end-to-end API tests
 - **Deploy:** Dockerfile + docker-compose (one command)
 
@@ -59,10 +59,11 @@ mvn spring-boot:run     # API on :8080, H2 console on /h2-console
 mvn test                # 40+ tests: unit + full booking-flow integration
 ```
 
-**Production (MySQL + Docker):**
+**Production (PostgreSQL + Docker):**
 
 ```bash
-export MYSQL_PASSWORD=... MYSQL_ROOT_PASSWORD=... JWT_SECRET=...
+export DATABASE_URL=jdbc:postgresql://... DATABASE_USERNAME=... \
+       DATABASE_PASSWORD=... JWT_SECRET=...
 docker compose up --build
 ```
 
@@ -71,7 +72,7 @@ docker compose up --build
 - **Web UI:** https://maw3idi-kappa.vercel.app (Vercel, static)
 - **API:** https://maw3idi-mxaz.onrender.com (Render, Docker, free tier — sleeps after ~15 min idle)
 - **Interactive docs:** https://maw3idi-mxaz.onrender.com/swagger-ui.html
-- Demo business: `Salon Nour` · demo owner: `demo@maw3idi.dz` / `demo1234`
+- Live example business: [`Salon Nour`](https://maw3idi-kappa.vercel.app/booking?slug=salon-nour) · businesses register themselves at [/register.html](https://maw3idi-kappa.vercel.app/register.html)
 
 ## Deploy (free tier: API on Render, UI on Vercel)
 
@@ -80,7 +81,7 @@ SaaS architecture:
 
 | Part | Where | What |
 |------|-------|------|
-| **API** (Spring Boot + MySQL) | [Render](https://render.com) — free web service | Deploy from GitHub with the included `Dockerfile`; add a Render PostgreSQL/MySQL or use the compose stack. Set env: `SPRING_PROFILES_ACTIVE=prod`, `MYSQL_URL`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-url>` |
+| **API** (Spring Boot + PostgreSQL) | [Render](https://render.com) — free web service | Deploy from GitHub with the included `Dockerfile`; add a PostgreSQL database (Render or Supabase free tier). Set env: `SPRING_PROFILES_ACTIVE=prod`, `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-url>` |
 | **Web UI** (booking page + dashboard) | [Vercel](https://vercel.com) — free static site | Import the repo, set **Root Directory** = `frontend`; then paste the Render API URL into `frontend/config.js` |
 
 The UI reads its API base from `config.js` (`window.MAW3IDI_API`),

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Create your business — Maw3idi</title>
+<link rel="stylesheet" href="/css/style.css"/>
+</head>
+<body>
+<header class="topbar">
+  <div class="container">
+    <span class="brand">📅 Maw3idi</span>
+    <h1>Create your business</h1>
+    <p>Two minutes of setup — then share your booking link with your clients.</p>
+  </div>
+</header>
+<main class="container" style="max-width:520px">
+  <div class="card">
+    <form id="registerForm" onsubmit="register(); return false">
+      <label>Business name *
+        <input id="businessName" required minlength="2" maxlength="120" placeholder="e.g. Salon Nour"/>
+      </label>
+      <label>Your full name *
+        <input id="fullName" required minlength="2" maxlength="120" placeholder="e.g. Nour Benali"/>
+      </label>
+      <label>Email *
+        <input id="email" type="email" required maxlength="160" placeholder="you@business.dz"/>
+      </label>
+      <label>Password * <span class="muted">(min. 8 characters)</span>
+        <input id="password" type="password" required minlength="8" maxlength="72"/>
+      </label>
+      <label>Phone <span class="muted">(optional)</span>
+        <input id="phone" maxlength="40" placeholder="e.g. 0550 12 34 56"/>
+      </label>
+      <label>Address <span class="muted">(optional)</span>
+        <input id="address" maxlength="250" placeholder="e.g. Rue des Jardins, Guelma"/>
+      </label>
+      <div id="msg"></div>
+      <div style="margin-top:16px">
+        <button class="btn" type="submit" style="width:100%">Create business</button>
+      </div>
+      <p class="muted" style="margin-top:14px">
+        Already registered? <a href="/dashboard.html">Log in</a> · <a href="/">Home</a>
+      </p>
+    </form>
+  </div>
+</main>
+
+<script src="/config.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const TOKEN_KEY = "maw3idi_token";
+const API = window.MAW3IDI_API || ""; // set when UI and API are deployed apart
+
+async function register() {
+  $("msg").innerHTML = "";
+  const payload = {
+    businessName: $("businessName").value.trim(),
+    fullName: $("fullName").value.trim(),
+    email: $("email").value.trim(),
+    password: $("password").value,
+    phone: $("phone").value.trim(),
+    address: $("address").value.trim(),
+  };
+  const res = await fetch(API + "/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    let detail = body.detail || "Registration failed. Check your details and try again.";
+    if (body.errors) detail = Object.values(body.errors).join(" · ");
+    $("msg").innerHTML = `<div class="banner banner-err">${detail}</div>`;
+    return;
+  }
+  localStorage.setItem(TOKEN_KEY, body.token);
+  location.href = "/dashboard.html";
+}
+</script>
+</body>
+</html>
