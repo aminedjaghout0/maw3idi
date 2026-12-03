@@ -1,18 +1,17 @@
-# One-command production-style stack: MySQL 8 + Maw3idi.
-# Usage:  docker compose up --build
-# Then:   http://localhost:8080/swagger-ui.html
+# One-command production-style stack: PostgreSQL + Maw3idi.
+# Usage: docker compose up --build
+# Then: http://localhost:8080/swagger-ui.html
 services:
   db:
-    image: mysql:8.4
+    image: postgres:16
     environment:
-      MYSQL_DATABASE: maw3idi
-      MYSQL_USER: maw3idi
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in your environment or .env file}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in your environment or .env file}
+      POSTGRES_DB: maw3idi
+      POSTGRES_USER: maw3idi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in your environment or .env file}
     volumes:
-      - db-data:/var/lib/mysql
+      - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U maw3idi -d maw3idi"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -23,10 +22,11 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: prod
-      MYSQL_URL: jdbc:mysql://db:3306/maw3idi
-      MYSQL_USERNAME: maw3idi
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      # Setting DATABASE_URL makes the app use PostgreSQL automatically
+      # (the driver is detected from the URL; no profile flag needed).
+      DATABASE_URL: jdbc:postgresql://db:5432/maw3idi
+      DATABASE_USERNAME: maw3idi
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in your environment or .env file}
     ports:
       - "8080:8080"

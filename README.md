@@ -55,7 +55,7 @@ run the app and open **http://localhost:8080/swagger-ui.html**.
 **Development (H2, nothing to install):**
 
 ```bash
-mvn spring-boot:run     # API on :8080, H2 console on /h2-console
+mvn spring-boot:run     # API on :8080 (in-memory H2, zero setup)
 mvn test                # 40+ tests: unit + full booking-flow integration
 ```
 
@@ -81,7 +81,7 @@ SaaS architecture:
 
 | Part | Where | What |
 |------|-------|------|
-| **API** (Spring Boot + PostgreSQL) | [Render](https://render.com) — free web service | Deploy from GitHub with the included `Dockerfile`; add a PostgreSQL database (Render or Supabase free tier). Set env: `SPRING_PROFILES_ACTIVE=prod`, `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-url>` |
+| **API** (Spring Boot + PostgreSQL) | [Render](https://render.com) — free web service | Deploy from GitHub with the included `Dockerfile`; add a PostgreSQL database (Render or Supabase free tier). Set env: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS=https://<your-vercel-url>`. No profile flag needed — the app switches to PostgreSQL automatically when `DATABASE_URL` is set |
 | **Web UI** (booking page + dashboard) | [Vercel](https://vercel.com) — free static site | Import the repo, set **Root Directory** = `frontend`; then paste the Render API URL into `frontend/config.js` |
 
 The UI reads its API base from `config.js` (`window.MAW3IDI_API`),

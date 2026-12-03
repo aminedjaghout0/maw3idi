@@ -19,7 +19,9 @@ spring:
     open-in-view: false
   h2:
     console:
-      enabled: ${H2_CONSOLE_ENABLED:true}
+      # Off by default (unnecessary attack surface in production).
+      # Enable locally with H2_CONSOLE_ENABLED=true if needed.
+      enabled: ${H2_CONSOLE_ENABLED:false}
 
 server:
   port: 8080
