@@ -5,7 +5,6 @@ import com.aminedjaghout.maw3idi.repository.*;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
@@ -14,16 +13,16 @@ import java.time.LocalTime;
 import java.util.List;
 
 /**
- * Seeds a ready-to-explore demo business in the development profile so
+ * Seeds a ready-to-explore demo business so
  * that the booking page and dashboard can be tried immediately:
  *
  *   Public booking page  →  /booking.html?slug=salon-nour
  *   Owner dashboard      →  /dashboard.html   (demo@maw3idi.dz / demo1234)
  *
- * Disabled in production (profile "prod"): real data only.
+ * Safe in every profile (including production): it only seeds a
+ * completely empty database and never touches existing data.
  */
 @Configuration
-@Profile("!prod")
 public class DemoDataSeeder {
 
     @Bean

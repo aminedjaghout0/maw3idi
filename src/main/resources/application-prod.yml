@@ -1,11 +1,16 @@
-# Production profile: MySQL, activated with --spring.profiles.active=prod
-# and environment variables (see docker-compose.yml).
+# Production profile: PostgreSQL (Render Postgres), activated with
+# --spring.profiles.active=prod and environment variables.
+#
+# On Render set:
+#   DATABASE_URL=jdbc:postgresql://<host>:5432/<db>
+#   DATABASE_USERNAME=<user>
+#   DATABASE_PASSWORD=<password>
 spring:
   datasource:
-    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/maw3idi}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    username: ${MYSQL_USERNAME:maw3idi}
-    password: ${MYSQL_PASSWORD:change-me}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/maw3idi}
+    driver-class-name: org.postgresql.Driver
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
   jpa:
     hibernate:
       ddl-auto: update
