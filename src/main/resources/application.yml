@@ -13,9 +13,9 @@ spring:
     password: ${DATABASE_PASSWORD:}
   jpa:
     hibernate:
-      # H2 dev: recreate schema on restart. With an external database
-      # (DATABASE_URL set) update keeps existing data across deploys.
-      ddl-auto: ${JPA_DDL_AUTO:create-drop}
+      # "update" keeps data across restarts on a real database and is
+      # harmless on the in-memory H2 dev database (recreated anyway).
+      ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
   h2:
     console:
